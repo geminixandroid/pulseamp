@@ -293,6 +293,52 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [engine]);
 
+  const playerDeck = (
+    <PlayerDeck
+      track={engine.currentTrack}
+      analyser={engine.analyserNode}
+      isPlaying={engine.isPlaying}
+      currentTime={engine.currentTime}
+      duration={engine.duration}
+      volume={engine.volume}
+      isMuted={engine.isMuted}
+      balance={engine.balance}
+      shuffle={engine.shuffle}
+      repeatMode={engine.repeatMode}
+      playbackError={engine.playbackError}
+      onTogglePlay={() => void engine.togglePlayPause()}
+      onStop={engine.stop}
+      onPrev={() => void engine.prevTrack()}
+      onNext={() => void engine.nextTrack()}
+      onSeek={engine.seek}
+      onVolumeChange={(v) => {
+        engine.setIsMuted(false);
+        engine.setVolume(v);
+      }}
+      onToggleMute={() => engine.setIsMuted(!engine.isMuted)}
+      onBalanceChange={engine.setBalance}
+      onToggleShuffle={() => engine.setShuffle(!engine.shuffle)}
+      onCycleRepeat={engine.cycleRepeat}
+      onCycleVisualizer={handleCycleVisualizer}
+    />
+  );
+
+  const renderEqualizer = (expanded?: boolean) => (
+    <EqualizerPanel
+      enabled={engine.eqEnabled}
+      preampDb={engine.preampDb}
+      bands={engine.eqBands}
+      activePresetId={engine.activePresetId}
+      onToggleEnabled={() => engine.setEqEnabled(!engine.eqEnabled)}
+      onPreampChange={engine.setPreampDb}
+      onBandChange={engine.setEqBand}
+      onApplyPreset={engine.applyPreset}
+      expanded={expanded}
+    />
+  );
+
+  const chooseFolder = () => void handleChooseFolder();
+
   return (
     <div
       onDragOver={handleDragOver}
@@ -353,7 +399,7 @@ export default function App() {
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={() => void handleChooseFolder()}
+              onClick={chooseFolder}
               className="px-4 py-2 rounded-md bg-[#22C55E] text-[#052E16] text-xs sm:text-sm font-semibold hover:bg-[#4ADE80] transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
             >
               <FolderOpen className="w-4 h-4" />
@@ -418,44 +464,9 @@ export default function App() {
             {/* Top Split: Deck + EQ (Left) & Live Visualizer (Right) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               <div className="lg:col-span-7 flex flex-col gap-5">
-                <PlayerDeck
-                  track={engine.currentTrack}
-                  analyser={engine.analyserNode}
-                  isPlaying={engine.isPlaying}
-                  currentTime={engine.currentTime}
-                  duration={engine.duration}
-                  volume={engine.volume}
-                  isMuted={engine.isMuted}
-                  balance={engine.balance}
-                  shuffle={engine.shuffle}
-                  repeatMode={engine.repeatMode}
-                  playbackError={engine.playbackError}
-                  onTogglePlay={() => void engine.togglePlayPause()}
-                  onStop={engine.stop}
-                  onPrev={() => void engine.prevTrack()}
-                  onNext={() => void engine.nextTrack()}
-                  onSeek={engine.seek}
-                  onVolumeChange={(v) => {
-                    engine.setIsMuted(false);
-                    engine.setVolume(v);
-                  }}
-                  onToggleMute={() => engine.setIsMuted(!engine.isMuted)}
-                  onBalanceChange={engine.setBalance}
-                  onToggleShuffle={() => engine.setShuffle(!engine.shuffle)}
-                  onCycleRepeat={engine.cycleRepeat}
-                  onCycleVisualizer={handleCycleVisualizer}
-                />
+                {playerDeck}
 
-                <EqualizerPanel
-                  enabled={engine.eqEnabled}
-                  preampDb={engine.preampDb}
-                  bands={engine.eqBands}
-                  activePresetId={engine.activePresetId}
-                  onToggleEnabled={() => engine.setEqEnabled(!engine.eqEnabled)}
-                  onPreampChange={engine.setPreampDb}
-                  onBandChange={engine.setEqBand}
-                  onApplyPreset={engine.applyPreset}
-                />
+                {renderEqualizer()}
               </div>
 
               <div className="lg:col-span-5 flex flex-col">
@@ -478,7 +489,7 @@ export default function App() {
               canRescanLast={Boolean(savedHandleInfo)}
               lastFolderName={savedHandleInfo?.name ?? null}
               onSelectTrack={(t) => void engine.playTrack(t)}
-              onChooseFolder={() => void handleChooseFolder()}
+              onChooseFolder={chooseFolder}
               onRescanLast={() => void handleRescanLast()}
               onClearPlaylist={handleClearPlaylist}
             />
@@ -494,113 +505,25 @@ export default function App() {
               onModeChange={setVisualizerMode}
               className="h-[54vh] min-h-[380px]"
             />
-            <PlayerDeck
-              track={engine.currentTrack}
-              analyser={engine.analyserNode}
-              isPlaying={engine.isPlaying}
-              currentTime={engine.currentTime}
-              duration={engine.duration}
-              volume={engine.volume}
-              isMuted={engine.isMuted}
-              balance={engine.balance}
-              shuffle={engine.shuffle}
-              repeatMode={engine.repeatMode}
-              playbackError={engine.playbackError}
-              onTogglePlay={() => void engine.togglePlayPause()}
-              onStop={engine.stop}
-              onPrev={() => void engine.prevTrack()}
-              onNext={() => void engine.nextTrack()}
-              onSeek={engine.seek}
-              onVolumeChange={(v) => {
-                engine.setIsMuted(false);
-                engine.setVolume(v);
-              }}
-              onToggleMute={() => engine.setIsMuted(!engine.isMuted)}
-              onBalanceChange={engine.setBalance}
-              onToggleShuffle={() => engine.setShuffle(!engine.shuffle)}
-              onCycleRepeat={engine.cycleRepeat}
-              onCycleVisualizer={handleCycleVisualizer}
-            />
+            {playerDeck}
           </div>
         )}
 
         {activeView === 'equalizer' && (
           <div className="flex flex-col gap-5">
-            <EqualizerPanel
-              enabled={engine.eqEnabled}
-              preampDb={engine.preampDb}
-              bands={engine.eqBands}
-              activePresetId={engine.activePresetId}
-              onToggleEnabled={() => engine.setEqEnabled(!engine.eqEnabled)}
-              onPreampChange={engine.setPreampDb}
-              onBandChange={engine.setEqBand}
-              onApplyPreset={engine.applyPreset}
-              expanded
-            />
-            <PlayerDeck
-              track={engine.currentTrack}
-              analyser={engine.analyserNode}
-              isPlaying={engine.isPlaying}
-              currentTime={engine.currentTime}
-              duration={engine.duration}
-              volume={engine.volume}
-              isMuted={engine.isMuted}
-              balance={engine.balance}
-              shuffle={engine.shuffle}
-              repeatMode={engine.repeatMode}
-              playbackError={engine.playbackError}
-              onTogglePlay={() => void engine.togglePlayPause()}
-              onStop={engine.stop}
-              onPrev={() => void engine.prevTrack()}
-              onNext={() => void engine.nextTrack()}
-              onSeek={engine.seek}
-              onVolumeChange={(v) => {
-                engine.setIsMuted(false);
-                engine.setVolume(v);
-              }}
-              onToggleMute={() => engine.setIsMuted(!engine.isMuted)}
-              onBalanceChange={engine.setBalance}
-              onToggleShuffle={() => engine.setShuffle(!engine.shuffle)}
-              onCycleRepeat={engine.cycleRepeat}
-              onCycleVisualizer={handleCycleVisualizer}
-            />
+            {renderEqualizer(true)}
+            {playerDeck}
           </div>
         )}
 
         {activeView === 'collection' && (
           <div className="flex flex-col gap-5">
-            <PlayerDeck
-              track={engine.currentTrack}
-              analyser={engine.analyserNode}
-              isPlaying={engine.isPlaying}
-              currentTime={engine.currentTime}
-              duration={engine.duration}
-              volume={engine.volume}
-              isMuted={engine.isMuted}
-              balance={engine.balance}
-              shuffle={engine.shuffle}
-              repeatMode={engine.repeatMode}
-              playbackError={engine.playbackError}
-              onTogglePlay={() => void engine.togglePlayPause()}
-              onStop={engine.stop}
-              onPrev={() => void engine.prevTrack()}
-              onNext={() => void engine.nextTrack()}
-              onSeek={engine.seek}
-              onVolumeChange={(v) => {
-                engine.setIsMuted(false);
-                engine.setVolume(v);
-              }}
-              onToggleMute={() => engine.setIsMuted(!engine.isMuted)}
-              onBalanceChange={engine.setBalance}
-              onToggleShuffle={() => engine.setShuffle(!engine.shuffle)}
-              onCycleRepeat={engine.cycleRepeat}
-              onCycleVisualizer={handleCycleVisualizer}
-            />
+            {playerDeck}
             <CollectionView
               tracks={tracks}
               folderName={scanProgress.folderName}
               onPlayTrack={(t) => void engine.playTrack(t)}
-              onChooseFolder={() => void handleChooseFolder()}
+              onChooseFolder={chooseFolder}
             />
           </div>
         )}

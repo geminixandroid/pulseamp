@@ -9,6 +9,7 @@ import { useAudioEngine } from './hooks/useAudioEngine';
 import { AudioTrack, ScanProgress, VisualizerMode, WorkspaceView } from './types/audio';
 import {
   buildInitialTrack,
+  entriesFromFileList,
   enrichTrackMetadata,
   extractHandlesFromDataTransfer,
   getLastDirectoryHandle,
@@ -48,6 +49,7 @@ export default function App() {
     name: string;
   } | null>(null);
 
+  const folderInputRef = useRef<HTMLInputElement>(null);
   const scanRunIdRef = useRef(0);
   const tracksRef = useRef<AudioTrack[]>(tracks);
   tracksRef.current = tracks;
@@ -158,10 +160,7 @@ export default function App() {
     setScanNotice(null);
 
     if (!isFileSystemAccessSupported()) {
-      setScanNotice({
-        message:
-          'File System Access API (showDirectoryPicker) is not supported in this browser. Please open PulseAmp in desktop Chrome or Edge, or drag and drop a folder onto the window.',
-      });
+      folderInputRef.current?.click();
       return;
     }
 
@@ -194,6 +193,17 @@ export default function App() {
       });
     }
   }, [ingestScannedEntries]);
+
+  const handleFolderInput = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const files = e.target.files;
+      if (!files || files.length === 0) return;
+      const { folderName, entries } = entriesFromFileList(files);
+      e.target.value = '';
+      await ingestScannedEntries(folderName, entries, 'drop-handle');
+    },
+    [ingestScannedEntries],
+  );
 
   const handleRescanLast = useCallback(async () => {
     if (!savedHandleInfo?.handle) return;
@@ -346,6 +356,15 @@ export default function App() {
       onDrop={handleDrop}
       className="min-h-screen bg-[#0B0D11] text-[#E6E9F0] flex flex-col relative"
     >
+      <input
+        ref={folderInputRef}
+        type="file"
+        className="hidden"
+        onChange={(e) => void handleFolderInput(e)}
+        {...{ webkitdirectory: '', directory: '' }}
+        multiple
+      />
+
       {/* Drag & Drop Folder Overlay */}
       {isDraggingOver && (
         <div

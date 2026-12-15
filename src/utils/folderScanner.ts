@@ -286,6 +286,27 @@ export async function extractHandlesFromDataTransfer(dataTransfer: DataTransfer)
   return { folderName, entries: results };
 }
 
+// Fallback for browsers without showDirectoryPicker (Safari, Firefox):
+// <input type="file" webkitdirectory> yields lazy File references, not file contents.
+export function entriesFromFileList(files: FileList | File[]): {
+  folderName: string;
+  entries: RawScannedEntry[];
+} {
+  const entries: RawScannedEntry[] = [];
+  let folderName = 'Selected Folder';
+  for (const file of Array.from(files)) {
+    const relativePath = file.webkitRelativePath || file.name;
+    if (!isAudioFile(file.name, file.type)) continue;
+    entries.push({ file, fileName: file.name, relativePath });
+  }
+  const first = Array.from(files)[0]?.webkitRelativePath;
+  if (first?.includes('/')) folderName = first.split('/')[0];
+  entries.sort((a, b) =>
+    a.relativePath.localeCompare(b.relativePath, undefined, { numeric: true }),
+  );
+  return { folderName, entries };
+}
+
 export function buildInitialTrack(raw: RawScannedEntry, index: number): AudioTrack {
   const { fileHandle, file, fileName, relativePath } = raw;
   const parts = relativePath.split('/');

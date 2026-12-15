@@ -15,7 +15,8 @@ Local-folder MP3 player with real-time audio visualizers, a 10-band graphic equa
 
 ## Browser support
 
-Folder picking requires `showDirectoryPicker` — use desktop **Chrome or Edge**. In other browsers (or inside embedded iframes) use drag & drop.
+**Chrome / Edge:** full support (File System Access API, remembers the last folder).
+**Safari / Firefox:** the folder button falls back to a standard folder input and drag & drop works too; the last folder is not remembered. Files are streamed from disk, not loaded into memory.
 
 ## Tech stack
 
